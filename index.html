@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<title>API volání</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    display:flex;
+    justify-content:center;
+    background:#f4f6fb;
+    margin:0;
+}
+
+.container{
+    width:100%;
+    max-width:420px;
+    padding:20px;
+    box-sizing:border-box;
+}
+
+h2{
+    text-align:center;
+}
+
+select,input,button{
+    width:100%;
+    padding:14px;
+    margin-top:12px;
+    font-size:18px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    box-sizing:border-box;
+}
+
+button{
+    background:#007bff;
+    color:white;
+    border:none;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#0060cc;
+}
+
+#outputPeople, #outputTypes{
+    margin-top:20px;
+    background:white;
+    padding:12px;
+    border-radius:10px;
+    min-height:60px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Odeslat drink</h2>
+
+<select id="userSelect"></select>
+<select id="drinkSelect"></select>
+
+<input id="drinkValue" type="number" placeholder="Kolik vypil">
+
+<button onclick="sendData()">Odeslat</button>
+
+<h2>Uživatelé</h2>
+<div id="outputPeople"></div>
+
+<h2>Drinky</h2>
+<div id="outputTypes"></div>
+
+</div>
+
+<script>
+
+const url = "http://lmpss3.dev.spsejecna.net/procedure.php";
+
+async function fetchData(cmd){
+    const res = await fetch(`${url}?cmd=${cmd}`, {
+        method:"GET",
+        credentials:"include"
+    });
+
+    return await res.json();
+}
+
+function renderList(elementId, data, key){
+    const output = document.getElementById(elementId);
+    output.innerHTML = "";
+
+    Object.values(data).forEach(item=>{
+        const div = document.createElement("div");
+        div.textContent = item[key];
+        output.appendChild(div);
+    });
+}
+
+function fillSelect(id, data, key){
+    const select = document.getElementById(id);
+
+    Object.values(data).forEach(item=>{
+        let opt = document.createElement("option");
+        opt.value = item[key === "name" ? "ID" : "typ"];
+        opt.textContent = item[key];
+        select.appendChild(opt);
+    });
+}
+
+async function sendData(){
+
+    const user = document.getElementById("userSelect").value;
+    const drink = document.getElementById("drinkSelect").value;
+    const value = document.getElementById("drinkValue").value;
+
+    const data = {
+        user:user,
+        drinks:[
+            {type:drink, value:Number(value)}
+        ]
+    };
+
+    await fetch(url,{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json"
+        },
+        body:JSON.stringify(data)
+    });
+
+    alert("Odesláno!");
+}
+
+document.addEventListener("DOMContentLoaded", async ()=>{
+
+    const [people, types] = await Promise.all([
+        fetchData("getPeopleList"),
+        fetchData("getTypesList")
+    ]);
+
+    renderList("outputPeople", people, "name");
+    renderList("outputTypes", types, "typ");
+
+    fillSelect("userSelect", people, "name");
+    fillSelect("drinkSelect", types, "typ");
+
+});
+
+</script>
+
+</body>
+</html>
